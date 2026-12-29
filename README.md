@@ -1,108 +1,185 @@
 # Emergency Blood Donor Alert System
 
-An MCA project demonstrating an event-driven architecture using Spring Boot + Apache Kafka.
+A Java Spring Boot based web application that helps hospitals find registered blood donors during emergencies using blood group and city matching.
 
-## What this project does
+This is an academic prototype demonstrating donor registration, blood request processing, donor matching and simulated notification handling using Apache Kafka.
 
-1. A donor registers once with their blood group and city.
-2. A hospital raises an urgent request for a blood group in a city.
-3. The system automatically finds every matching, available donor and "notifies" them - all
-   without the hospital or the donor's app ever calling each other directly. Kafka sits in
-   the middle and connects the two sides.
-4. The hospital watches a live status page update in real time as donors get matched and notified.
+## Project Overview
 
-## The three moving parts (in plain English)
+The application connects two main users:
 
-- **Request Service** (`RequestController` + `BloodRequestProducer`) - saves the request, then
-  drops a message into Kafka. Its job ends there. It does NOT know who will read that message.
-- **Matching Service** (`MatchingConsumer`) - sits and waits. The moment a request message
-  appears, it searches the donor database and creates one notification message per matched donor.
-- **Notification Service** (`NotificationConsumer`) - sits and waits for those notification
-  messages, and "sends" the alert (simulated here with a console log + a database record).
+- **Donors:** Register with their name, phone number, blood group and city.
+- **Hospitals:** Raise blood requests by entering the hospital name, required blood group and city.
 
-This chain (Request -> Kafka -> Matching -> Kafka -> Notification) is the entire point of the
-project: each stage is independent and doesn't call the others directly.
+The system searches for available donors matching the required blood group and city, processes notification events and displays the request status.
 
-## Prerequisites (install these once)
+## Key Features
 
-1. **Java 17** - https://adoptium.net/ (choose version 17)
-2. **Maven** - usually bundled with your IDE (IntelliJ/Eclipse/VS Code). Check with `mvn -version`
-3. **Docker Desktop** - https://www.docker.com/products/docker-desktop/ (this runs Kafka for you,
-   no manual Kafka install needed)
+- Donor registration
+- Blood request submission
+- Automatic donor matching based on blood group and city
+- Asynchronous event processing using Apache Kafka
+- Simulated donor notification processing
+- Request status tracking
+- Notification logs stored in the database
 
-## How to run it - step by step
+## Technologies Used
 
-### Step 1: Start Kafka
-Open a terminal in this project folder and run:
+| Technology | Purpose |
+|---|---|
+| Java 17 | Backend programming |
+| Spring Boot | Backend application development |
+| Spring MVC | Handles web requests |
+| Spring Data JPA | Database operations |
+| H2 Database | Stores application data |
+| Thymeleaf | Dynamic HTML pages |
+| HTML and CSS | Frontend design |
+| JavaScript | Fetches and updates request status |
+| Apache Kafka | Asynchronous event processing |
+| Maven | Dependency and build management |
+| Docker Compose | Runs Kafka and Zookeeper |
+
+## How the System Works
+
+1. A donor registers on the website by entering their details.
+2. Donor information is saved in the `donors` table.
+3. A hospital submits a blood request.
+4. The request is saved in the `blood_requests` table with an initial status of `PENDING`.
+5. `BloodRequestProducer` publishes a request event to the `blood-request-events` Kafka topic.
+6. `MatchingConsumer` receives the event and searches for donors with the same blood group and city, whose availability is true.
+7. For every matching donor, a notification event is published to the `donor-notification-events` topic.
+8. `NotificationConsumer` processes these events, prints a simulated alert in the console and saves notification records in the `notification_logs` table.
+9. The status API returns the request details and notification logs to the frontend.
+10. JavaScript refreshes the status information every two seconds.
+
+## Kafka Event Processing
+
+The project uses two Kafka topics:
+
+**1. blood-request-events**
+- Receives blood request events.
+- Consumed by `MatchingConsumer`.
+
+**2. donor-notification-events**
+- Receives donor notification events.
+- Consumed by `NotificationConsumer`.
+
+This event-driven approach separates request submission, donor matching and notification processing.
+
+## Database Tables
+
+The application uses three main tables:
+
+- `donors` – Stores donor details and availability.
+- `blood_requests` – Stores hospital blood requests and their status.
+- `notification_logs` – Stores simulated notification records.
+
+**Database:** H2 In-Memory Database
+
+**JDBC URL:** `jdbc:h2:mem:blooddb`
+
+## Project Structure
+
+```text
+src/
+ └── main/
+     ├── java/com/college/blooddonor/
+     │   ├── controller/
+     │   ├── model/
+     │   ├── repository/
+     │   ├── dto/
+     │   ├── kafka/
+     │   └── BloodDonorApplication.java
+     │
+     └── resources/
+         ├── templates/
+         ├── static/css/
+         └── application.properties
+
+docker-compose.yml
+pom.xml
+README.md
+.gitignore
 ```
-docker-compose up -d
-```
-This downloads and starts Kafka + Zookeeper in the background. Leave it running.
-(To stop it later: `docker-compose down`)
 
-### Step 2: Start the Spring Boot application
-Open the project in your IDE (IntelliJ IDEA is recommended - free Community edition works fine),
-let it download the Maven dependencies (needs internet, first time only), then run the
-`BloodDonorApplication.java` file (right-click -> Run).
+## Prerequisites
 
-Or from terminal:
+- Java 17
+- Maven
+- Docker Engine and Docker Compose
+- IntelliJ IDEA or another Java IDE
+
+## How to Run the Project
+
+**Step 1: Start Kafka and Zookeeper**
+
+Open a terminal in the project folder and run:
+
+```bash
+docker compose up -d
 ```
+
+On Ubuntu, if your Docker user permissions require it, use:
+
+```bash
+sudo docker compose up -d
+```
+
+**Step 2: Start the Spring Boot application**
+
+Run the following command:
+
+```bash
 mvn spring-boot:run
 ```
 
-You should see log lines ending with something like `Started BloodDonorApplication`.
+You can also run `BloodDonorApplication.java` directly from IntelliJ IDEA.
 
-### Step 3: Open the app
-Go to **http://localhost:8080** in your browser.
+**Step 3: Open the application**
 
-### Step 4: Try the full flow
-1. Click "Register as Donor" - register 2-3 donors with the SAME blood group and city
-   (e.g. all "O+", all "Indore") so you have something to match against.
-2. Click "Raise Blood Request" - raise a request for that same blood group and city.
-3. You'll land on a status page that refreshes every 2 seconds - watch the status change from
-   `PENDING` -> `MATCHING` -> `DONORS_NOTIFIED`, and watch the donor list fill in live.
-4. Check your IDE's console/terminal - you'll see `[PRODUCER]`, `[MATCHING]`, and `[NOTIFY]` log
-   lines proving the messages actually flowed through Kafka.
+Open the browser and visit:
 
-### Bonus: see the raw database
-Go to **http://localhost:8080/h2-console**, and use JDBC URL `jdbc:h2:mem:blooddb`,
-username `sa`, blank password. You can literally see the `DONORS`, `BLOOD_REQUESTS`, and
-`NOTIFICATION_LOGS` tables filling up - great to show in your viva.
+`http://localhost:8080`
 
-## Project structure
+**Step 4: Test the application**
 
-```
-src/main/java/com/college/blooddonor/
-  BloodDonorApplication.java     - starts the app
-  model/                         - database tables (Donor, BloodRequest, NotificationLog)
-  repository/                    - auto-generated database queries
-  dto/                           - the "envelopes" that travel through Kafka
-  kafka/
-    BloodRequestProducer.java    - sends the first message
-    MatchingConsumer.java        - listens, matches donors, sends the second message
-    NotificationConsumer.java    - listens, "notifies" the donor
-  controller/                    - connects your browser to all of the above
-src/main/resources/
-  templates/                     - the HTML pages (Thymeleaf)
-  static/css/style.css           - styling
-  application.properties         - configuration (database + Kafka settings)
-```
+1. Register donors with the same blood group and city.
+2. Raise a blood request using the same blood group and city.
+3. Open the request status page.
+4. Check the status and matched donor details.
+5. Check the application console for Kafka processing logs.
 
-## Ideas to extend this (for extra marks / Chapter 4 depth)
+## H2 Database Console
 
-- Load test with JMeter: raise 100 requests at once and graph how fast donors get notified.
-- Add a `donor-responses` topic so donors can click "I'm available" and hospitals see it live.
-- Swap H2 for MySQL to show a "production-style" setup (just 3 lines change in application.properties).
-- Add a simple map view (donor markers) using the city field.
-- Compare this event-driven design against a polling version (hospital's page asks
-  "any donors yet?" every 5 seconds) and measure server load difference - strong Chapter 4 content.
+Open:
 
-## For the viva - things you should be able to explain
+`http://localhost:8080/h2-console`
 
-- Why Kafka instead of calling the Matching Service directly? -> Loose coupling: the Request
-  Service doesn't need to know the Matching Service exists, or wait for it to finish.
-- What is a Kafka topic? -> A named mailbox. Producers write to it, consumers read from it.
-- What is a consumer group? -> A label that lets Kafka know which consumers are "the same
-  logical service" so a message isn't processed twice by accident.
-- What happens if the Matching Service is down when a request comes in? -> Kafka holds the
-  message safely until the service comes back up and reads it - nothing is lost.
+Use the following details:
+
+- JDBC URL: `jdbc:h2:mem:blooddb`
+- Username: `sa`
+- Password: 
+
+You can view the donor, blood request and notification log records using SQL queries.
+
+## Limitations
+
+- Notifications are simulated through console logs and database records. Real SMS, WhatsApp or email delivery is not implemented.
+- H2 is an in-memory database, so data is temporary and gets cleared when the application stops.
+- The application does not include a complete authentication and authorization system.
+- Medical eligibility verification and direct hospital integration are not implemented.
+- Donor availability is based on the stored availability field.
+
+## Future Scope
+
+- Integrate real SMS, WhatsApp and email notification services.
+- Use a permanent database such as MySQL or PostgreSQL.
+- Add secure user authentication and role-based access.
+- Add donor verification and availability updates.
+- Integrate with hospitals and blood banks.
+- Add donor response tracking.
+
+## Note
+
+This project is an academic prototype developed to demonstrate a basic emergency blood donor matching workflow using Java, Spring Boot and Apache Kafka. It is not a production-ready medical or blood donation platform.
