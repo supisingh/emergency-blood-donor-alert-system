@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Register as Donor</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+    <div class="navbar">Emergency Blood Donor Alert System</div>
+
+    <div class="container">
+        <h1>Register as a donor</h1>
+        <p class="subtitle">You'll be alerted only when your blood group is needed near you.</p>
+
+        <form action="/donors" method="post">
+            <label>Full name</label>
+            <input type="text" name="name" required>
+
+            <label>Phone number</label>
+            <input type="text" name="phone" required>
+
+            <label>Blood group</label>
+            <select name="bloodGroup" required>
+                <option>O+</option><option>O-</option>
+                <option>A+</option><option>A-</option>
+                <option>B+</option><option>B-</option>
+                <option>AB+</option><option>AB-</option>
+            </select>
+
+            <label>City</label>
+            <input type="text" name="city" required>
+
+            <button class="btn" type="submit">Register</button>
+        </form>
+    </div>
+</body>
+</html>

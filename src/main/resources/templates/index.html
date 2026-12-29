@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Emergency Blood Donor Alert</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+    <div class="navbar">Emergency Blood Donor Alert System</div>
+
+    <div class="container">
+        <div class="success-banner" th:if="${param.registered}">
+            You're registered as a donor. Thank you!
+        </div>
+
+        <h1>Welcome</h1>
+        <p class="subtitle">Connecting hospitals with nearby donors, instantly.</p>
+
+        <div class="card-links">
+            <a class="btn" href="/donors/new">Register as Donor</a>
+            <a class="btn secondary" href="/requests/new">Raise Blood Request</a>
+        </div>
+    </div>
+</body>
+</html>

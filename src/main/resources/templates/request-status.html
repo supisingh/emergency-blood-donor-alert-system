@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Request Status</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <div class="navbar">Emergency Blood Donor Alert System</div>
+
+    <div class="container">
+        <h1>Request status</h1>
+        <p class="subtitle" id="requestSummary">Loading...</p>
+
+        <span class="status-badge" id="statusBadge">PENDING</span>
+
+        <h3 style="margin-top:28px;">Donors notified so far</h3>
+        <div id="donorList">
+            <p style="color:#999;">No donors notified yet...</p>
+        </div>
+    </div>
+
+    <script>
+        // Grab the request id from the current URL, e.g. /requests/3 -> 3
+        const requestId = window.location.pathname.split("/").pop();
+
+        function refreshStatus() {
+            fetch("/api/requests/" + requestId + "/status")
+                .then(res => res.json())
+                .then(data => {
+                    document.getElementById("requestSummary").innerText =
+                        data.hospitalName + " needs " + data.bloodGroup + " in " + data.city;
+
+                    const badge = document.getElementById("statusBadge");
+                    badge.innerText = data.status;
+                    if (data.status === "DONORS_NOTIFIED") {
+                        badge.classList.add("done");
+                    }
+                    const noDonors = data.status === "NO_DONORS_FOUND";
+
+                    const listDiv = document.getElementById("donorList");
+                    if (noDonors) {
+                        listDiv.innerHTML = '<p style="color:#b3261e;">No available donor matches this blood group in this city.</p>';
+                    } else if (data.notifiedDonors.length === 0) {
+                        listDiv.innerHTML = '<p style="color:#999;">No donors notified yet...</p>';
+                    } else {
+                        listDiv.innerHTML = data.notifiedDonors.map(d =>
+                            '<div class="donor-item"><strong>' + d.donorName + '</strong> - ' + d.donorPhone + '</div>'
+                        ).join("");
+                    }
+                });
+        }
+
+        refreshStatus();
+        setInterval(refreshStatus, 2000); // re-check every 2 seconds
+    </script>
+</body>
+</html>
